@@ -26,7 +26,7 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".ui.employer.EmployerMainActivity"
+            android:name=".ui.employer_backup.EmployerMainActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
