@@ -82,4 +82,27 @@
     <string name="cv_saved_draft">Đã lưu nháp</string>
     <string name="cv_saved">Đã lưu CV</string>
     <string name="cd_remove_skill">Xóa kỹ năng %1$s</string>
+
+    <!-- Kiểm tra form (A8) -->
+    <string name="cv_error_birth_future">Ngày sinh không được ở tương lai</string>
+    <string name="cv_error_end_before_start">Thời gian kết thúc phải sau hoặc bằng thời gian bắt đầu</string>
+    <string name="cv_error_website_invalid">Địa chỉ website không hợp lệ</string>
+    <string name="cv_error_photo_copy">Không lưu được ảnh, hãy thử lại</string>
+
+    <!-- Tải CV lên và tự điền form (D1) -->
+    <string name="cv_upload">Tải CV lên (PDF, DOCX)</string>
+    <string name="cv_upload_hint">Tự điền form từ file CV. Bạn kiểm tra và sửa lại trước khi lưu; file không được gửi đi đâu.</string>
+    <string name="cv_upload_reading">Đang đọc CV…</string>
+    <string name="cv_upload_done">Đã điền thông tin từ CV. Hãy kiểm tra và chỉnh sửa trước khi lưu.</string>
+    <string name="cv_upload_scanned">CV dạng ảnh scan chưa được hỗ trợ. Hãy dùng PDF có chữ hoặc file DOCX.</string>
+    <string name="cv_upload_unsupported">Chỉ hỗ trợ file PDF hoặc DOCX</string>
+    <string name="cv_upload_failed">Không đọc được file CV</string>
+    <string name="cv_upload_confirm_title">Điền form từ CV?</string>
+    <string name="cv_upload_confirm_message">Các ô đang có sẽ được thay bằng nội dung đọc từ CV (ảnh đại diện giữ nguyên). Tiếp tục?</string>
+    <string name="cv_upload_confirm_ok">Điền vào form</string>
+    <string name="cv_upload_cancel">Hủy</string>
+
+    <string name="cv_error_no_session">Chưa đăng nhập, không thể lưu CV</string>
+    <string name="apply_error_no_session">Chưa đăng nhập, không thể ứng tuyển</string>
+    <string name="apply_error_already_applied">Bạn đã ứng tuyển tin này rồi</string>
 </resources>
