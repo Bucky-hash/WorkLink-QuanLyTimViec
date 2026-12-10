@@ -149,21 +149,7 @@
                     android:textAppearance="@style/TextAppearance.Worklink.AuthBody.Link" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/tv_role_employer"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/auth_role_employer"
-                android:textAppearance="@style/TextAppearance.Worklink.AuthLink" />
 
-            <TextView
-                android:id="@+id/tv_role_admin"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/auth_role_admin"
-                android:textAppearance="@style/TextAppearance.Worklink.AuthLink" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

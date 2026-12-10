@@ -37,4 +37,8 @@
     <string name="auth_feature_wip">Tính năng đang được xây dựng</string>
     <string name="cd_show_password">Hiện mật khẩu</string>
     <string name="cd_hide_password">Ẩn mật khẩu</string>
+
+    <!-- Đăng nhập thật (Room) -->
+    <string name="auth_error_invalid_credentials">Email hoặc mật khẩu không đúng</string>
+    <string name="auth_error_account_locked">Tài khoản đã bị khóa</string>
 </resources>
