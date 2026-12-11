@@ -15,23 +15,48 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.example.worklink.R
 import com.example.worklink.core.base.BaseFragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.worklink.appContainer
 import com.example.worklink.core.ext.dp
+import com.example.worklink.core.ext.simpleViewModelFactory
+import com.example.worklink.data.model.EmployerHomeState
+import com.example.worklink.data.model.RecentApplicant
+import com.example.worklink.data.model.RecruitmentSummary
+import com.example.worklink.ui.account.AccountActivity
+import com.example.worklink.ui.employer.applicants.ApplicantDetailActivity
+import com.example.worklink.ui.employer.company.CompanyProfileActivity
+import com.example.worklink.ui.employer.post.PostJobActivity
+import com.example.worklink.ui.notifications.NotificationsActivity
+import com.example.worklink.ui.employer.EmployerHomeViewModel
+import kotlinx.coroutines.launch
+import java.io.File
 import com.example.worklink.ui.employer.EmployerTabNavigator
 
 /**
  * Trang chủ Nhà tuyển dụng (Figma: "Nhà tuyển dụng - Trang chủ"):
  * lời chào + chuông, 4 số liệu tuyển dụng, 8 lối tắt, 3 hồ sơ mới nhất.
  *
- * Màn này chỉ hiển thị. Hiện lấy dữ liệu từ [EmployerHomeSampleData]; khi có API/CSDL thì chỉ cần cấp
- * một [EmployerHomeState] thật cho [render], phần giao diện giữ nguyên.
+ * Màn này chỉ hiển thị. Dữ liệu lấy từ Room qua [EmployerHomeViewModel] (StateFlow), tự vẽ lại khi dữ liệu đổi.
  */
 class EmployerHomeFragment : BaseFragment(R.layout.fragment_employer_home) {
 
     private val tabNavigator get() = activity as? EmployerTabNavigator
 
+    private val viewModel by lazy {
+        val repo = requireContext().appContainer.employerRepository
+        ViewModelProvider(this, simpleViewModelFactory { EmployerHomeViewModel(repo) })[EmployerHomeViewModel::class.java]
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        render(view, EmployerHomeSampleData.state)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.state.collect { state -> if (state != null) render(view, state) }
+            }
+        }
     }
 
     private fun render(root: View, state: EmployerHomeState) {
@@ -58,7 +83,7 @@ class EmployerHomeFragment : BaseFragment(R.layout.fragment_employer_home) {
             onShortcutClick(EmployerShortcut.COMPANY_PROFILE)
         }
         root.findViewById<View>(R.id.notification_button).setOnClickListener {
-            toastNotReady(getString(R.string.cd_notifications))
+            startActivity(NotificationsActivity.newIntent(requireContext()))
         }
     }
 
@@ -109,8 +134,15 @@ class EmployerHomeFragment : BaseFragment(R.layout.fragment_employer_home) {
         val tabId = shortcut.targetTabId
         if (tabId != null) {
             tabNavigator?.openEmployerTab(tabId)
+        } else if (shortcut == EmployerShortcut.ACCOUNT_SETTINGS) {
+            startActivity(AccountActivity.newIntent(requireContext()))
+        } else if (shortcut == EmployerShortcut.POST_JOB) {
+            startActivity(PostJobActivity.newIntent(requireContext()))
+        } else if (shortcut == EmployerShortcut.COMPANY_PROFILE) {
+            startActivity(CompanyProfileActivity.newIntent(requireContext()))
         } else {
-            toastNotReady(getString(shortcut.label).replace('\n', ' '))
+            // Còn "Thống kê": chưa có màn trong Figma.
+            notReady(getString(shortcut.label).replace('\n', ' '))
         }
     }
 
@@ -148,23 +180,22 @@ class EmployerHomeFragment : BaseFragment(R.layout.fragment_employer_home) {
         )
 
         row.findViewById<TextView>(R.id.applicant_status).apply {
-            setText(applicant.status.label)
-            setBackgroundResource(applicant.status.background)
-            setTextColor(ContextCompat.getColor(context, applicant.status.textColor))
+            setText(applicant.status.labelRes())
+            setBackgroundResource(applicant.status.badgeBackground())
+            setTextColor(ContextCompat.getColor(context, applicant.status.badgeTextColor()))
         }
 
         // Có ảnh thật thì phủ kín khung, bỏ đệm và màu tint của biểu tượng mặc định.
-        applicant.avatarRes?.let { res ->
+        applicant.avatarPath?.takeIf { File(it).exists() }?.let { path ->
             row.findViewById<ImageView>(R.id.applicant_avatar).apply {
                 setPadding(0, 0, 0, 0)
                 imageTintList = null
-                setImageResource(res)
+                setImageURI(android.net.Uri.fromFile(File(path)))
             }
         }
 
         row.findViewById<View>(R.id.action_view_profile).setOnClickListener {
-            // Màn "Chi tiết ứng viên" chưa làm. Khi có, mở theo applicant.id.
-            toastNotReady(getString(R.string.employer_applicant_action_view_profile))
+            startActivity(ApplicantDetailActivity.forApplication(requireContext(), applicant.id))
         }
         row.findViewById<View>(R.id.action_message).setOnClickListener {
             tabNavigator?.openEmployerTab(R.id.tab_employer_inbox)
@@ -205,9 +236,5 @@ class EmployerHomeFragment : BaseFragment(R.layout.fragment_employer_home) {
                 if (rowIndex > 0) topMargin = context.dp(rowGapDp)
             })
         }
-    }
-
-    private fun toastNotReady(screenName: String) {
-        toast(getString(R.string.placeholder_screen, screenName))
     }
 }

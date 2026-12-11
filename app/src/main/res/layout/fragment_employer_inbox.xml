@@ -78,6 +78,17 @@
         </LinearLayout>
 
         <!-- ============ Tìm kiếm cuộc trò chuyện ============ -->
+        <TextView
+            android:id="@+id/tv_inbox_wip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_status_badge_new"
+            android:padding="10dp"
+            android:text="@string/chat_wip_banner"
+            android:textColor="@color/wl_status_new_text"
+            android:textSize="12sp" />
+
         <EditText
             android:id="@+id/search_input"
             style="@style/Widget.Worklink.SearchField"
