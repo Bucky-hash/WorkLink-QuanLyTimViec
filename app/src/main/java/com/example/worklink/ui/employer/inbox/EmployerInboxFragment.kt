@@ -17,48 +17,67 @@ import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.example.worklink.R
 import com.example.worklink.core.base.BaseFragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.worklink.appContainer
 import com.example.worklink.core.ext.dp
+import com.example.worklink.core.ext.simpleViewModelFactory
+import com.example.worklink.data.model.Conversation
+import com.example.worklink.data.model.EmployerInboxState
+import com.example.worklink.data.model.InboxFilter
+import com.example.worklink.ui.employer.EmployerInboxViewModel
+import kotlinx.coroutines.launch
 
 /**
  * Hộp thư Nhà tuyển dụng (Figma: "Nhà tuyển dụng - Hộp thư"):
  * tiêu đề + máy ảnh / cuộc trò chuyện mới, ô tìm kiếm, dải đang hoạt động,
  * bộ lọc Tất cả · Chưa đọc, danh sách cuộc trò chuyện (Woli AI nằm trong danh sách như một dòng).
  *
- * Màn này chỉ hiển thị. Hiện lấy dữ liệu từ [EmployerInboxSampleData]; khi có API/CSDL thì chỉ cần
- * cấp một [EmployerInboxState] thật cho [state], phần giao diện giữ nguyên.
+ * Màn này chỉ hiển thị. Dữ liệu qua [EmployerInboxViewModel] (StateFlow); bộ lọc và từ khóa giữ trong ViewModel nên xoay màn hình không mất.
  * Màn chat chi tiết chưa làm nên bấm vào dòng hiện thông báo tạm.
  */
 class EmployerInboxFragment : BaseFragment(R.layout.fragment_employer_inbox) {
 
-    private var state: EmployerInboxState = EmployerInboxSampleData.state
-    private var filter = InboxFilter.ALL
-    private var query = ""
+    private val viewModel by lazy {
+        val repo = requireContext().appContainer.employerRepository
+        ViewModelProvider(this, simpleViewModelFactory { EmployerInboxViewModel(repo) })[EmployerInboxViewModel::class.java]
+    }
+
+    private val state: EmployerInboxState get() = viewModel.state.value
+    private val filter: InboxFilter get() = viewModel.filter.value
+    private val query: String get() = viewModel.query.value
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        filter = savedInstanceState?.getInt(KEY_FILTER)
-            ?.let { InboxFilter.entries.getOrNull(it) } ?: InboxFilter.ALL
 
         bindHeader(view)
         bindSearch(view)
-        bindActiveContacts(view.findViewById(R.id.active_contacts_container))
         bindFilters(view)
-        renderConversations(view)
-    }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putInt(KEY_FILTER, filter.ordinal)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    viewModel.state.collect {
+                        bindActiveContacts(view.findViewById(R.id.active_contacts_container))
+                        updateUnreadCount(view)
+                    }
+                }
+                launch { viewModel.filter.collect { updateFilterChips(view) } }
+                launch { viewModel.visible.collect { renderConversations(view, it) } }
+            }
+        }
     }
 
     // ------------------------------------------------------------------ Tiêu đề + 2 nút
 
     private fun bindHeader(root: View) {
         root.findViewById<View>(R.id.action_camera).setOnClickListener {
-            toastNotReady(getString(R.string.cd_inbox_camera))
+            notReady(getString(R.string.cd_inbox_camera))
         }
         root.findViewById<View>(R.id.action_new_conversation).setOnClickListener {
-            toastNotReady(getString(R.string.cd_inbox_new_conversation))
+            notReady(getString(R.string.cd_inbox_new_conversation))
         }
     }
 
@@ -68,8 +87,7 @@ class EmployerInboxFragment : BaseFragment(R.layout.fragment_employer_inbox) {
         root.findViewById<EditText>(R.id.search_input).apply {
             // Gõ tới đâu lọc tới đó. Văn bản được hệ thống khôi phục sau xoay màn hình cũng đi qua đây.
             doAfterTextChanged {
-                query = it?.toString().orEmpty()
-                renderConversations(root)
+                viewModel.setQuery(it?.toString().orEmpty())
             }
             setOnEditorActionListener { field, actionId, _ ->
                 if (actionId == EditorInfo.IME_ACTION_SEARCH) {
@@ -109,6 +127,11 @@ class EmployerInboxFragment : BaseFragment(R.layout.fragment_employer_inbox) {
     // ------------------------------------------------------------------ Bộ lọc
 
     private fun bindFilters(root: View) {
+        root.findViewById<View>(R.id.filter_all).setOnClickListener { viewModel.setFilter(InboxFilter.ALL) }
+        root.findViewById<View>(R.id.filter_unread).setOnClickListener { viewModel.setFilter(InboxFilter.UNREAD) }
+    }
+
+    private fun updateUnreadCount(root: View) {
         root.findViewById<TextView>(R.id.filter_unread_count).apply {
             isVisible = state.unreadTotal > 0
             text = if (state.unreadTotal > 99) {
@@ -117,16 +140,6 @@ class EmployerInboxFragment : BaseFragment(R.layout.fragment_employer_inbox) {
                 state.unreadTotal.toString()
             }
         }
-        root.findViewById<View>(R.id.filter_all).setOnClickListener { selectFilter(root, InboxFilter.ALL) }
-        root.findViewById<View>(R.id.filter_unread).setOnClickListener { selectFilter(root, InboxFilter.UNREAD) }
-        updateFilterChips(root)
-    }
-
-    private fun selectFilter(root: View, selected: InboxFilter) {
-        if (filter == selected) return
-        filter = selected
-        updateFilterChips(root)
-        renderConversations(root)
     }
 
     private fun updateFilterChips(root: View) {
@@ -136,10 +149,9 @@ class EmployerInboxFragment : BaseFragment(R.layout.fragment_employer_inbox) {
 
     // ------------------------------------------------------------------ Danh sách cuộc trò chuyện
 
-    private fun renderConversations(root: View) {
+    private fun renderConversations(root: View, items: List<Conversation>) {
         val container = root.findViewById<LinearLayout>(R.id.conversation_container)
         val empty = root.findViewById<TextView>(R.id.inbox_empty)
-        val items = state.conversations.filterBy(filter, query)
 
         container.removeAllViews()
         empty.isVisible = items.isEmpty()
@@ -232,15 +244,7 @@ class EmployerInboxFragment : BaseFragment(R.layout.fragment_employer_inbox) {
     }
 
     private fun openConversation(conversation: Conversation) {
-        // Màn chat chi tiết chưa làm. Khi có, mở theo conversation.id.
-        toastNotReady(conversation.name)
-    }
-
-    private fun toastNotReady(screenName: String) {
-        toast(getString(R.string.placeholder_screen, screenName))
-    }
-
-    private companion object {
-        const val KEY_FILTER = "employer_inbox_filter"
+        // Chat chưa làm (giữ placeholder rõ ràng theo yêu cầu): báo đang phát triển.
+        toast(R.string.chat_wip)
     }
 }
