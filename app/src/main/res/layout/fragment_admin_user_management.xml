@@ -47,11 +47,11 @@
                 android:id="@+id/tv_admin_filter_all"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
-                android:background="@color/wl_primary"
+                android:background="@drawable/bg_admin_filter_chip"
                 android:gravity="center"
                 android:paddingHorizontal="18dp"
                 android:text="@string/admin_users_filter_all"
-                android:textColor="@color/white"
+                android:textColor="@color/wl_admin_filter_text"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -60,11 +60,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:layout_marginStart="10dp"
-                android:background="@color/wl_surface"
+                android:background="@drawable/bg_admin_filter_chip"
                 android:gravity="center"
                 android:paddingHorizontal="18dp"
                 android:text="@string/admin_users_filter_candidate"
-                android:textColor="@color/wl_text_secondary"
+                android:textColor="@color/wl_admin_filter_text"
                 android:textSize="13sp" />
 
             <TextView
@@ -72,11 +72,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:layout_marginStart="10dp"
-                android:background="@color/wl_surface"
+                android:background="@drawable/bg_admin_filter_chip"
                 android:gravity="center"
                 android:paddingHorizontal="18dp"
                 android:text="@string/admin_users_filter_recruiter"
-                android:textColor="@color/wl_text_secondary"
+                android:textColor="@color/wl_admin_filter_text"
                 android:textSize="13sp" />
 
         </LinearLayout>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="14dp"
@@ -13,7 +14,7 @@
         android:id="@+id/tv_admin_job_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Lập trình viên Flutter"
+        tools:text="Lập trình viên Flutter"
         android:textColor="@color/wl_text_primary"
         android:textSize="17sp"
         android:textStyle="bold" />
@@ -24,7 +25,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="7dp"
-        android:text="@string/admin_job_company"
+        tools:text="Công ty: Công ty ABC"
         android:textColor="@color/wl_text_primary"
         android:textSize="14sp" />
 
@@ -34,7 +35,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="7dp"
-        android:text="Ngày gửi: 21/10/2026"
+        tools:text="Ngày gửi: 21/10/2026"
         android:textColor="@color/wl_text_secondary"
         android:textSize="13sp" />
 
@@ -44,7 +45,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="7dp"
-        android:text="@string/admin_job_location"
+        tools:text="Địa điểm: Hà Nội"
         android:textColor="@color/wl_text_secondary"
         android:textSize="13sp" />
 
@@ -54,7 +55,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="7dp"
-        android:text="@string/admin_job_salary"
+        tools:text="Mức lương: 18 - 25 triệu"
         android:textColor="@color/wl_text_secondary"
         android:textSize="13sp" />
 
@@ -64,7 +65,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="7dp"
-        android:text="Hình thức: Toàn thời gian"
+        tools:text="Hình thức: Toàn thời gian"
         android:textColor="@color/wl_text_secondary"
         android:textSize="13sp" />
 
@@ -74,29 +75,13 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:background="@color/wl_primary_light"
+        android:background="@drawable/bg_admin_status_pending"
         android:paddingHorizontal="10dp"
         android:paddingVertical="5dp"
-        android:text="@string/admin_job_status_pending"
-        android:textColor="@color/wl_primary_dark"
+        android:textColor="@color/wl_status_new_text"
+        tools:text="Chờ duyệt"
         android:textSize="12sp"
         android:textStyle="bold" />
-
-    <!-- Lý do từ chối -->
-    <EditText
-        android:id="@+id/edt_admin_job_reject_reason"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:background="@drawable/bg_admin_job_input"
-        android:gravity="top|start"
-        android:hint="Nhập lý do nếu từ chối tin tuyển dụng..."
-        android:inputType="textMultiLine"
-        android:minHeight="80dp"
-        android:padding="12dp"
-        android:textColor="@color/wl_text_primary"
-        android:textColorHint="@color/wl_text_hint"
-        android:textSize="13sp" />
 
     <!-- Các nút thao tác -->
     <LinearLayout

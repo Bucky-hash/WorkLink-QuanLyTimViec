@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#F5F8F7"
@@ -56,10 +57,11 @@
                     android:textSize="13sp" />
 
                 <TextView
+                    android:id="@+id/tv_admin_stat_total_users"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="1.250"
+                    tools:text="1.250"
                     android:textColor="#075E46"
                     android:textSize="25sp"
                     android:textStyle="bold" />
@@ -84,10 +86,11 @@
                     android:textSize="13sp" />
 
                 <TextView
+                    android:id="@+id/tv_admin_stat_total_jobs"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="350"
+                    tools:text="350"
                     android:textColor="#075E46"
                     android:textSize="25sp"
                     android:textStyle="bold" />
@@ -122,10 +125,11 @@
                     android:textSize="13sp" />
 
                 <TextView
+                    android:id="@+id/tv_admin_stat_recruiters"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="120"
+                    tools:text="120"
                     android:textColor="#075E46"
                     android:textSize="25sp"
                     android:textStyle="bold" />
@@ -150,10 +154,11 @@
                     android:textSize="13sp" />
 
                 <TextView
+                    android:id="@+id/tv_admin_stat_active_jobs"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="85"
+                    tools:text="85"
                     android:textColor="#075E46"
                     android:textSize="25sp"
                     android:textStyle="bold" />
