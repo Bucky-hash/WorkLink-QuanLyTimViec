@@ -1,320 +1,128 @@
-
 package com.example.worklink.ui.admin
 
+import android.content.DialogInterface
 import android.os.Bundle
 import android.view.View
-import android.view.ViewGroup
-import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
-import androidx.core.widget.doOnTextChanged
+import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.worklink.R
+import com.example.worklink.ui.common.showJobDetailDialog
 import com.example.worklink.core.base.BaseFragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.worklink.appContainer
+import com.example.worklink.core.ext.simpleViewModelFactory
+import kotlinx.coroutines.launch
+import com.example.worklink.data.model.AdminJob
+import com.example.worklink.data.model.JobStatus
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 
-class JobApprovalFragment :
-    BaseFragment(R.layout.fragment_admin_job_approval) {
+/**
+ * Tab Duyệt tin của Quản trị. Duyệt và Từ chối đều có hộp thoại xác nhận;
+ * Từ chối bắt buộc nhập lý do trong hộp thoại (không còn ô nhập trong từng dòng).
+ */
+class JobApprovalFragment : BaseFragment(R.layout.fragment_admin_job_approval) {
 
     private lateinit var edtSearch: EditText
-    private lateinit var rvJobs: RecyclerView
+    private lateinit var adapter: AdminJobAdapter
 
-    private lateinit var tvAll: TextView
-    private lateinit var tvPending: TextView
-    private lateinit var tvApproved: TextView
-    private lateinit var tvRejected: TextView
+    /** Chip lọc: khóa null = "Tất cả". */
+    private val chips = LinkedHashMap<JobStatus?, TextView>()
 
-    private var selectedStatus = "ALL"
+    private val viewModel by lazy {
+        val repo = requireContext().appContainer.adminRepository
+        ViewModelProvider(this, simpleViewModelFactory { AdminJobsViewModel(repo) })[AdminJobsViewModel::class.java]
+    }
 
-    private val jobs = mutableListOf(
-        JobItem(
-            "Lập trình viên Flutter",
-            "Công ty ABC",
-            "Hà Nội",
-            "18 - 25 triệu",
-            "21/10/2026",
-            "Toàn thời gian",
-            "PENDING"
-        ),
-        JobItem(
-            "Lập trình viên Java",
-            "FPT Software",
-            "Hà Nội",
-            "20 - 30 triệu",
-            "20/10/2026",
-            "Toàn thời gian",
-            "PENDING"
-        )
-    )
-
-    override fun onViewCreated(
-        view: View,
-        savedInstanceState: Bundle?
-    ) {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
         edtSearch = view.findViewById(R.id.edt_admin_jobs_search)
-        rvJobs = view.findViewById(R.id.rv_admin_jobs)
 
-        tvAll = view.findViewById(R.id.tv_admin_job_filter_all)
-        tvPending = view.findViewById(R.id.tv_admin_job_filter_pending)
-        tvApproved = view.findViewById(R.id.tv_admin_job_filter_approved)
-        tvRejected = view.findViewById(R.id.tv_admin_job_filter_rejected)
-
-        rvJobs.layoutManager = LinearLayoutManager(requireContext())
-
-        tvAll.setOnClickListener {
-            selectStatus("ALL")
+        chips.clear()
+        chips[null] = view.findViewById(R.id.tv_admin_job_filter_all)
+        chips[JobStatus.PENDING] = view.findViewById(R.id.tv_admin_job_filter_pending)
+        chips[JobStatus.APPROVED] = view.findViewById(R.id.tv_admin_job_filter_approved)
+        chips[JobStatus.REJECTED] = view.findViewById(R.id.tv_admin_job_filter_rejected)
+        chips.forEach { (status, chip) ->
+            chip.setOnClickListener { viewModel.setStatus(status) }
         }
 
-        tvPending.setOnClickListener {
-            selectStatus("PENDING")
-        }
-
-        tvApproved.setOnClickListener {
-            selectStatus("APPROVED")
-        }
-
-        tvRejected.setOnClickListener {
-            selectStatus("REJECTED")
-        }
-
-        edtSearch.doOnTextChanged { text, _, _, _ ->
-            filterJobs(text.toString())
-        }
-
-        updateFilterUI()
-        filterJobs("")
-    }
-
-    private fun selectStatus(status: String) {
-        selectedStatus = status
-        updateFilterUI()
-        filterJobs(edtSearch.text.toString())
-    }
-
-    private fun updateFilterUI() {
-        val filters = listOf(
-            tvAll to "ALL",
-            tvPending to "PENDING",
-            tvApproved to "APPROVED",
-            tvRejected to "REJECTED"
+        adapter = AdminJobAdapter(
+            onDetail = { job ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    requireContext().appContainer.jobRepository.findJob(job.id)?.let { requireContext().showJobDetailDialog(it) }
+                }
+            },
+            onApprove = ::confirmApprove,
+            onReject = ::askRejectReason
         )
+        view.findViewById<RecyclerView>(R.id.rv_admin_jobs).apply {
+            layoutManager = LinearLayoutManager(requireContext())
+            adapter = this@JobApprovalFragment.adapter
+        }
 
-        filters.forEach { (textView, status) ->
-            val isSelected = selectedStatus == status
+        edtSearch.doAfterTextChanged { viewModel.setQuery(it?.toString().orEmpty()) }
 
-            textView.setBackgroundResource(
-                if (isSelected) {
-                    R.color.wl_primary
-                } else {
-                    R.color.wl_surface
-                }
-            )
-
-            textView.setTextColor(
-                requireContext().getColor(
-                    if (isSelected) {
-                        R.color.white
-                    } else {
-                        R.color.wl_text_secondary
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { viewModel.jobs.collect { adapter.submitList(it) } }
+                launch {
+                    viewModel.status.collect { selected ->
+                        chips.forEach { (status, chip) -> chip.isSelected = status == selected }
                     }
-                )
-            )
-        }
-    }
-
-    private fun filterJobs(keyword: String) {
-        val result = jobs.filter { job ->
-            val matchesStatus =
-                selectedStatus == "ALL" ||
-                        job.status == selectedStatus
-
-            val matchesKeyword =
-                job.title.contains(keyword, ignoreCase = true) ||
-                        job.company.contains(keyword, ignoreCase = true) ||
-                        job.location.contains(keyword, ignoreCase = true)
-
-            matchesStatus && matchesKeyword
-        }
-
-        rvJobs.adapter = JobAdapter(result)
-    }
-
-    private fun approveJob(job: JobItem) {
-        job.status = "APPROVED"
-        toast("Đã duyệt tin tuyển dụng")
-        filterJobs(edtSearch.text.toString())
-    }
-
-    private fun rejectJob(job: JobItem, reason: String) {
-        if (reason.isBlank()) {
-            toast("Vui lòng nhập lý do từ chối")
-            return
-        }
-
-        job.rejectReason = reason.trim()
-        job.status = "REJECTED"
-
-        toast("Đã từ chối tin tuyển dụng")
-        filterJobs(edtSearch.text.toString())
-    }
-
-    private data class JobItem(
-        val title: String,
-        val company: String,
-        val location: String,
-        val salary: String,
-        val date: String,
-        val jobType: String,
-        var status: String,
-        var rejectReason: String = ""
-    )
-
-    private inner class JobAdapter(
-        private val items: List<JobItem>
-    ) : RecyclerView.Adapter<JobAdapter.JobViewHolder>() {
-
-        inner class JobViewHolder(itemView: View) :
-            RecyclerView.ViewHolder(itemView) {
-
-            val title: TextView =
-                itemView.findViewById(R.id.tv_admin_job_title)
-
-            val company: TextView =
-                itemView.findViewById(R.id.tv_admin_job_company)
-
-            val date: TextView =
-                itemView.findViewById(R.id.tv_admin_job_date)
-
-            val location: TextView =
-                itemView.findViewById(R.id.tv_admin_job_location)
-
-            val salary: TextView =
-                itemView.findViewById(R.id.tv_admin_job_salary)
-
-            val jobType: TextView =
-                itemView.findViewById(R.id.tv_admin_job_type)
-
-            val status: TextView =
-                itemView.findViewById(R.id.tv_admin_job_status)
-
-            val rejectReason: EditText =
-                itemView.findViewById(R.id.edt_admin_job_reject_reason)
-
-            val btnDetail: Button =
-                itemView.findViewById(R.id.btn_admin_job_detail)
-
-            val btnApprove: Button =
-                itemView.findViewById(R.id.btn_admin_job_approve)
-
-            val btnReject: Button =
-                itemView.findViewById(R.id.btn_admin_job_reject)
-        }
-
-        override fun onCreateViewHolder(
-            parent: ViewGroup,
-            viewType: Int
-        ): JobViewHolder {
-            val itemView = layoutInflater.inflate(
-                R.layout.item_admin_job,
-                parent,
-                false
-            )
-
-            return JobViewHolder(itemView)
-        }
-
-        override fun onBindViewHolder(
-            holder: JobViewHolder,
-            position: Int
-        ) {
-            val job = items[position]
-
-            holder.title.text = job.title
-            holder.company.text =
-                "${getString(R.string.admin_job_company)}: ${job.company}"
-
-            holder.date.text = "Ngày gửi: ${job.date}"
-
-            holder.location.text =
-                "${getString(R.string.admin_job_location)}: ${job.location}"
-
-            holder.salary.text =
-                "${getString(R.string.admin_job_salary)}: ${job.salary}"
-
-            holder.jobType.text = "Hình thức: ${job.jobType}"
-
-            when (job.status) {
-                "PENDING" -> {
-                    holder.status.text =
-                        getString(R.string.admin_job_status_pending)
-
-                    holder.status.setTextColor(
-                        requireContext().getColor(R.color.wl_primary_dark)
-                    )
-
-                    holder.status.setBackgroundResource(
-                        R.color.wl_primary_light
-                    )
-                }
-
-                "APPROVED" -> {
-                    holder.status.text =
-                        getString(R.string.admin_job_status_approved)
-
-                    holder.status.setTextColor(
-                        requireContext().getColor(R.color.wl_primary_dark)
-                    )
-
-                    holder.status.setBackgroundResource(
-                        R.color.wl_primary_light
-                    )
-                }
-
-                "REJECTED" -> {
-                    holder.status.text =
-                        getString(R.string.admin_job_status_rejected)
-
-                    holder.status.setTextColor(
-                        requireContext().getColor(R.color.wl_error)
-                    )
-
-                    holder.status.setBackgroundResource(
-                        R.color.wl_field_bg
-                    )
                 }
             }
+        }
+    }
 
-            val isPending = job.status == "PENDING"
-
-            holder.rejectReason.visibility =
-                if (isPending) View.VISIBLE else View.GONE
-
-            holder.rejectReason.setText(job.rejectReason)
-
-            holder.btnApprove.visibility =
-                if (isPending) View.VISIBLE else View.GONE
-
-            holder.btnReject.visibility =
-                if (isPending) View.VISIBLE else View.GONE
-
-            holder.btnDetail.setOnClickListener {
-                toast("${job.title} - ${job.company}")
+    private fun confirmApprove(job: AdminJob) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.admin_job_approve_dialog_title)
+            .setMessage(getString(R.string.admin_job_approve_dialog_message, job.title))
+            .setNegativeButton(R.string.admin_action_cancel, null)
+            .setPositiveButton(R.string.admin_job_approve) { _, _ ->
+                viewModel.approve(job.id)
+                toast(R.string.admin_job_approved_toast)
             }
+            .show()
+    }
 
-            holder.btnApprove.setOnClickListener {
-                approveJob(job)
-            }
+    /** Hộp thoại từ chối: bắt buộc có lý do, thiếu thì báo lỗi và giữ hộp thoại mở. */
+    private fun askRejectReason(job: AdminJob) {
+        val content = layoutInflater.inflate(R.layout.dialog_admin_reject_reason, null)
+        val reasonLayout = content.findViewById<TextInputLayout>(R.id.til_admin_reject_reason)
+        val reasonInput = content.findViewById<TextInputEditText>(R.id.et_admin_reject_reason)
+        reasonInput.doAfterTextChanged { reasonLayout.error = null }
 
-            holder.btnReject.setOnClickListener {
-                rejectJob(
-                    job,
-                    holder.rejectReason.text.toString()
-                )
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.admin_job_reject_dialog_title)
+            .setMessage(getString(R.string.admin_job_reject_dialog_message, job.title))
+            .setView(content)
+            .setNegativeButton(R.string.admin_action_cancel, null)
+            // Gán null rồi tự bắt sự kiện ở onShow để không tự đóng khi thiếu lý do.
+            .setPositiveButton(R.string.admin_job_reject, null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                val reason = reasonInput.text?.toString().orEmpty().trim()
+                if (reason.isEmpty()) {
+                    reasonLayout.error = getString(R.string.admin_job_reject_reason_required)
+                    return@setOnClickListener
+                }
+                viewModel.reject(job.id, reason)
+                dialog.dismiss()
+                toast(R.string.admin_job_rejected_toast)
             }
         }
-
-        override fun getItemCount(): Int = items.size
+        dialog.show()
     }
 }
