@@ -113,7 +113,8 @@ class ApplicationRepositoryImpl(
         val application = applicationDao.findById(applicationId) ?: return
         if (application.status == status) return
         applicationDao.updateStatus(applicationId, status)
-        if (status == ApplicationStatus.REJECTED) {
+        // Rời khỏi "Được mời" thì hủy các lịch phỏng vấn còn chờ.
+        if (status != ApplicationStatus.INTERVIEW) {
             interviewDao.findScheduledForApplication(applicationId).forEach {
                 interviewDao.updateStatus(it.id, InterviewStatus.CANCELLED)
                 reminderScheduler.cancel(it.id)

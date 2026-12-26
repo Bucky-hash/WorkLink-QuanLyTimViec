@@ -57,9 +57,9 @@
     <string name="employer_home_latest_applicants_title">Hồ sơ mới nhất</string>
     <string name="employer_home_view_all">Xem tất cả</string>
     <string name="employer_applicant_meta">%1$s · %2$d năm kinh nghiệm</string>
-    <string name="employer_applicant_status_new">Mới</string>
-    <string name="employer_applicant_status_cv_approved">Đã duyệt CV</string>
-    <string name="employer_applicant_status_interview">Phỏng vấn</string>
+    <string name="employer_applicant_status_new">Đã gửi</string>
+    <string name="employer_applicant_status_cv_approved">Đang xem xét</string>
+    <string name="employer_applicant_status_interview">Được mời</string>
     <string name="employer_applicant_action_view_profile">Xem hồ sơ</string>
     <string name="employer_applicant_action_message">Nhắn tin</string>
     <string name="employer_unread_overflow">99+</string>

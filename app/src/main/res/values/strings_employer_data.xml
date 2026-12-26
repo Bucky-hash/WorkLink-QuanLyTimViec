@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="employer_applicant_status_rejected">Đã từ chối</string>
+    <string name="employer_applicant_status_rejected">Không phù hợp</string>
 </resources>
