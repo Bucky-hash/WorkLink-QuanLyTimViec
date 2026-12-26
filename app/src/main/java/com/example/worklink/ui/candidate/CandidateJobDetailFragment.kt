@@ -259,10 +259,26 @@ class CandidateJobDetailFragment : BaseFragment() {
             .setSingleChoiceItems(labels, selected) { _, which -> selected = which }
             .setNegativeButton(R.string.common_cancel, null)
             .setPositiveButton(R.string.candidate_apply_confirm) { _, _ ->
-                viewModel.apply(state.myCvs[selected].id) { result ->
+
+                // Lấy CV được ứng viên lựa chọn
+                val selectedCv = state.myCvs[selected]
+
+                // Kiểm tra tính hợp lệ của hồ sơ
+                val error = CvApplicationValidator.validate(selectedCv)
+
+                if (error != null) {
+                    snack(error)
+                    return@setPositiveButton
+                }
+
+                // Hồ sơ hợp lệ mới được phép ứng tuyển
+                viewModel.apply(selectedCv.id) { result ->
                     when (result) {
-                        is ApplyResult.Success -> snack(getString(R.string.candidate_apply_success, job.title))
-                        is ApplyResult.Failure -> snack(result.messageRes)
+                        is ApplyResult.Success ->
+                            snack(getString(R.string.candidate_apply_success, job.title))
+
+                        is ApplyResult.Failure ->
+                            snack(result.messageRes)
                     }
                 }
             }
