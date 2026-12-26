@@ -75,6 +75,8 @@ class CandidateExploreFragment : BaseFragment() {
             }
 
             // Ô tìm kiếm: hệ thống tự khôi phục chữ khi xoay; ViewModel nhận lại cùng giá trị nên không lặp.
+            etCandidateSearch.hint = "Tìm theo vị trí hoặc địa điểm"
+
             etCandidateSearch.doAfterTextChanged {
                 viewModel.setKeyword(it?.toString().orEmpty())
             }
