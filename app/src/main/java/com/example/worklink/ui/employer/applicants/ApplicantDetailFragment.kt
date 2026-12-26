@@ -210,7 +210,7 @@ class ApplicantDetailFragment : BaseFragment() {
         })
         setSection(binding.secDetailExperience, binding.secDetailExperienceBody, detail.cv.experiences.joinToString("\n\n") {
             getString(R.string.applicant_exp_line, it.position, it.company, it.start, if (it.isCurrent) current else it.end) +
-                if (it.description.isNotBlank()) "\n" + it.description else ""
+                    if (it.description.isNotBlank()) "\n" + it.description else ""
         })
         setSection(binding.secDetailInterviews, binding.secDetailInterviewsBody, detail.interviews.joinToString("\n") {
             val mode = getString(if (it.mode == InterviewMode.ONLINE) R.string.interview_mode_online else R.string.interview_mode_onsite)
@@ -259,6 +259,9 @@ class ApplicantDetailFragment : BaseFragment() {
                 }
                 .show()
         }
+        binding.btnDetailStatus.setOnClickListener {
+            showStatusDialog(application.id, application.status)
+        }
         val schedule = binding.btnDetailSchedule
         schedule.isEnabled = application.status != ApplicationStatus.REJECTED
         schedule.setOnClickListener {
@@ -267,6 +270,23 @@ class ApplicantDetailFragment : BaseFragment() {
                 snack(getString(R.string.schedule_done, requireContext().formatDateTime(startAt), getString(R.string.schedule_reminder_offsets)))
             }
         }
+    }
+
+    /** Chọn một trong 4 trạng thái; ứng viên nhận thông báo khi trạng thái thay đổi. */
+    private fun showStatusDialog(applicationId: Long, current: ApplicationStatus) {
+        val statuses = ApplicationStatus.values()
+        val labels = statuses.map { getString(it.labelRes()) }.toTypedArray()
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.applicant_update_status)
+            .setSingleChoiceItems(labels, current.ordinal) { dialog, which ->
+                if (statuses[which] != current) {
+                    viewModel.setStatus(applicationId, statuses[which])
+                    snack(getString(R.string.applicant_status_updated, labels[which]))
+                }
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.common_cancel, null)
+            .show()
     }
 
     private fun setSection(section: View, body: TextView, text: String) {

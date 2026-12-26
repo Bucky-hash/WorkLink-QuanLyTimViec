@@ -131,7 +131,7 @@
     <string name="candidates_meta">%1$s · %2$d năm kinh nghiệm</string>
     <string name="candidates_applied_for">Ứng tuyển: %1$s · %2$s</string>
     <string name="candidates_action_view">Xem hồ sơ</string>
-    <string name="candidates_action_approve">Duyệt CV</string>
+    <string name="candidates_action_approve">Xem xét</string>
     <string name="candidates_action_schedule">Đặt lịch PV</string>
     <string name="candidates_back_to_posts">Quay lại bài đăng</string>
     <string name="search_keyword_hint">Từ khóa (kỹ năng, vị trí, tên)</string>
@@ -164,10 +164,12 @@
     <string name="applicant_interview_scheduled">Đã hẹn</string>
     <string name="applicant_interview_done">Đã phỏng vấn</string>
     <string name="applicant_interview_cancelled">Đã hủy</string>
-    <string name="applicant_approve">Duyệt CV</string>
+    <string name="applicant_approve">Xem xét</string>
+    <string name="applicant_update_status">Cập nhật trạng thái</string>
+    <string name="applicant_status_updated">Đã cập nhật trạng thái: %1$s</string>
     <string name="applicant_reject">Từ chối</string>
     <string name="applicant_schedule">Đặt lịch phỏng vấn</string>
-    <string name="applicant_approved_toast">Đã duyệt CV, ứng viên nhận được thông báo</string>
+    <string name="applicant_approved_toast">Đã chuyển sang Đang xem xét, ứng viên nhận được thông báo</string>
     <string name="applicant_rejected_toast">Đã từ chối hồ sơ</string>
     <string name="applicant_reject_title">Từ chối hồ sơ</string>
     <string name="applicant_reject_message">Từ chối hồ sơ của %1$s? Lịch phỏng vấn còn lại (nếu có) sẽ bị hủy.</string>
