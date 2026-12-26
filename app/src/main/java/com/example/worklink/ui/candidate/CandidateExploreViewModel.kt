@@ -18,7 +18,7 @@ import androidx.lifecycle.asLiveData
 /** Bộ lọc thủ công của màn Khám phá (giữ trong ViewModel nên xoay màn hình không mất). */
 data class ExploreFilter(
     val keyword: String = "",
-    val onlyProgramming: Boolean = true,
+    val onlyProgramming: Boolean = false,
     val onlyRegion: Boolean = false,
     val onlyRemote: Boolean = false
 )
@@ -90,11 +90,17 @@ class CandidateExploreViewModel(
         viewModelScope.launch { onDone(jobRepository.toggleSaved(jobId)) }
     }
 
-    private fun matchesKeyword(job: JobEntity, keyword: String): Boolean {
-        if (keyword.isEmpty()) return true
-        val k = keyword.foldForSearch()
-        return job.title.foldForSearch().contains(k) || job.company.foldForSearch().contains(k) ||
-            job.location.foldForSearch().contains(k) || job.skills.any { it.foldForSearch().contains(k) }
+    private fun matchesKeyword(
+        job: JobEntity,
+        keyword: String
+    ): Boolean {
+        if (keyword.isBlank()) return true
+
+        val k = keyword.trim().foldForSearch()
+
+        return job.title.foldForSearch().contains(k) ||
+                job.location.foldForSearch().contains(k) ||
+                job.workAddress.foldForSearch().contains(k)
     }
 
     private fun matchesChips(job: JobEntity, f: ExploreFilter, region: String): Boolean =
